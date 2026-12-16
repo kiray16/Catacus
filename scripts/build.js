@@ -536,14 +536,25 @@ async function buildStaticAddon({
       type: "series",
       id: "vn-netflix-series",
       fetchPage: async (page) => {
-        const data = await tmdbFetch("/discover/tv", {
+        let data = await tmdbFetch("/discover/tv", {
           language: "vi-VN",
-          with_watch_providers: 8, // Netflix
+          with_watch_providers: 8,
           watch_region: "VN",
+          with_watch_monetization_types: "flatrate",
           sort_by: "popularity.desc",
           include_adult: false,
           page,
         });
+        // Fallback sang đài Netflix (ID: 213) nếu dữ liệu VN trống
+        if (!data.results || data.results.length === 0) {
+          data = await tmdbFetch("/discover/tv", {
+            language: "vi-VN",
+            with_networks: 213, // Netflix Network
+            sort_by: "popularity.desc",
+            include_adult: false,
+            page,
+          });
+        }
         return toUpdatedSeriesMetas(data.results);
       },
     },
@@ -551,14 +562,27 @@ async function buildStaticAddon({
       type: "movie",
       id: "vn-netflix-movies",
       fetchPage: async (page) => {
-        const data = await tmdbFetch("/discover/movie", {
+        let data = await tmdbFetch("/discover/movie", {
           language: "vi-VN",
-          with_watch_providers: 8, // Netflix
+          with_watch_providers: 8,
           watch_region: "VN",
+          with_watch_monetization_types: "flatrate",
           sort_by: "popularity.desc",
           include_adult: false,
           page,
         });
+        // Fallback sang khu vực SG nếu dữ liệu VN trống
+        if (!data.results || data.results.length === 0) {
+          data = await tmdbFetch("/discover/movie", {
+            language: "vi-VN",
+            with_watch_providers: 8,
+            watch_region: "SG",
+            with_watch_monetization_types: "flatrate",
+            sort_by: "popularity.desc",
+            include_adult: false,
+            page,
+          });
+        }
         return toMovieMetas(data.results);
       },
     },
