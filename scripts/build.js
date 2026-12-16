@@ -54,10 +54,10 @@ const TV_GENRES_VI = {
 function buildManifest() {
   return {
     id: "community.nuvio.vn.catalog.github",
-    version: "1.0.0",
+    version: "1.2.0",
     name: "Phim Việt Catalog (Nuvio)",
     description:
-      "Danh mục phim hiển thị tiếng Việt cho Nuvio & Stremio (host trên GitHub Pages): Phim đề xuất, Phim mới cập nhật (kèm số tập mới ra), Phim chiếu rạp mới và Phim lẻ châu Âu.",
+      "Danh mục phim hiển thị tiếng Việt cho Nuvio & Stremio (host trên GitHub Pages): Phim đề xuất, Phim mới cập nhật, Chiếu rạp, Châu Âu, Ghibli Studio, Netflix VN, HBO, Disney+ và Anime.",
     logo: "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg",
     resources: [
       "catalog",
@@ -92,6 +92,54 @@ function buildManifest() {
         type: "movie",
         id: "vn-le-chau-au",
         name: "Phim lẻ châu Âu",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "movie",
+        id: "vn-ghibli-studio",
+        name: "Ghibli Studio",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "series",
+        id: "vn-netflix-series",
+        name: "Netflix Series (VN)",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "movie",
+        id: "vn-netflix-movies",
+        name: "Netflix Movies (VN)",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "series",
+        id: "vn-hbo-series",
+        name: "HBO Series (VN)",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "movie",
+        id: "vn-hbo-movies",
+        name: "HBO Movies (VN)",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "movie",
+        id: "vn-disney-plus-top",
+        name: "Disney+ Top",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "series",
+        id: "vn-anime",
+        name: "Anime",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "movie",
+        id: "vn-anime-movies",
+        name: "Anime Movie",
         extra: [{ name: "skip" }],
       },
     ],
@@ -243,10 +291,18 @@ function renderIndexHtml(updatedAtIso, counts) {
     <h1>Phim Việt Catalog cho Nuvio</h1>
     <p>Add-on danh mục phim tiếng Việt tự động cập nhật định kỳ qua GitHub Actions và phục vụ trực tiếp trên GitHub Pages.</p>
     <ul>
-      <li><strong>Phim đề xuất</strong> (${counts["vn-de-xuat"]} phim)</li>
-      <li><strong>Phim mới cập nhật</strong> (${counts["vn-moi-cap-nhat"]} phim bộ, kèm số tập mới ra)</li>
-      <li><strong>Phim chiếu rạp mới</strong> (${counts["vn-chieu-rap-moi"]} phim)</li>
-      <li><strong>Phim lẻ châu Âu</strong> (${counts["vn-le-chau-au"]} phim)</li>
+      <li><strong>Phim đề xuất</strong> (${counts["vn-de-xuat"] || 0} phim)</li>
+      <li><strong>Phim mới cập nhật</strong> (${counts["vn-moi-cap-nhat"] || 0} phim bộ, kèm số tập mới ra)</li>
+      <li><strong>Phim chiếu rạp mới</strong> (${counts["vn-chieu-rap-moi"] || 0} phim)</li>
+      <li><strong>Phim lẻ châu Âu</strong> (${counts["vn-le-chau-au"] || 0} phim)</li>
+      <li><strong>Ghibli Studio</strong> (${counts["vn-ghibli-studio"] || 0} phim)</li>
+      <li><strong>Netflix Series (VN)</strong> (${counts["vn-netflix-series"] || 0} phim bộ)</li>
+      <li><strong>Netflix Movies (VN)</strong> (${counts["vn-netflix-movies"] || 0} phim lẻ)</li>
+      <li><strong>HBO Series (VN)</strong> (${counts["vn-hbo-series"] || 0} phim bộ)</li>
+      <li><strong>HBO Movies (VN)</strong> (${counts["vn-hbo-movies"] || 0} phim lẻ)</li>
+      <li><strong>Disney+ Top</strong> (${counts["vn-disney-plus-top"] || 0} phim)</li>
+      <li><strong>Anime</strong> (${counts["vn-anime"] || 0} phim bộ)</li>
+      <li><strong>Anime Movie</strong> (${counts["vn-anime-movies"] || 0} phim lẻ)</li>
     </ul>
     <div class="box">
       <strong>Manifest URL để dán vào Nuvio:</strong>
@@ -400,6 +456,7 @@ async function buildStaticAddon({
     const seen = new Set();
     for (let page = 1; page <= pagesPerCatalog; page++) {
       const metas = await fetcher(page);
+      if (!metas || metas.length === 0) break;
       for (const m of metas) {
         if (!seen.has(m.id)) {
           seen.add(m.id);
@@ -455,6 +512,154 @@ async function buildStaticAddon({
           with_origin_country: EUROPE_COUNTRIES,
           sort_by: "popularity.desc",
           "vote_count.gte": 20,
+          include_adult: false,
+          page,
+        });
+        return toMovieMetas(data.results);
+      },
+    },
+    {
+      type: "movie",
+      id: "vn-ghibli-studio",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/movie", {
+          language: "vi-VN",
+          with_companies: 10342, // Studio Ghibli
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        return toMovieMetas(data.results);
+      },
+    },
+    {
+      type: "series",
+      id: "vn-netflix-series",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/tv", {
+          language: "vi-VN",
+          with_watch_providers: 8, // Netflix
+          watch_region: "VN",
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        return toUpdatedSeriesMetas(data.results);
+      },
+    },
+    {
+      type: "movie",
+      id: "vn-netflix-movies",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/movie", {
+          language: "vi-VN",
+          with_watch_providers: 8, // Netflix
+          watch_region: "VN",
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        return toMovieMetas(data.results);
+      },
+    },
+    {
+      type: "series",
+      id: "vn-hbo-series",
+      fetchPage: async (page) => {
+        let data = await tmdbFetch("/discover/tv", {
+          language: "vi-VN",
+          with_watch_providers: "1899|425|384", // Max / HBO Go / HBO Max
+          watch_region: "VN",
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        if (!data.results || data.results.length === 0) {
+          data = await tmdbFetch("/discover/tv", {
+            language: "vi-VN",
+            with_networks: 49, // HBO Network
+            sort_by: "popularity.desc",
+            include_adult: false,
+            page,
+          });
+        }
+        return toUpdatedSeriesMetas(data.results);
+      },
+    },
+    {
+      type: "movie",
+      id: "vn-hbo-movies",
+      fetchPage: async (page) => {
+        let data = await tmdbFetch("/discover/movie", {
+          language: "vi-VN",
+          with_watch_providers: "1899|425|384", // Max / HBO Go / HBO Max
+          watch_region: "VN",
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        if (!data.results || data.results.length === 0) {
+          data = await tmdbFetch("/discover/movie", {
+            language: "vi-VN",
+            with_watch_providers: "1899|384",
+            watch_region: "US",
+            sort_by: "popularity.desc",
+            include_adult: false,
+            page,
+          });
+        }
+        return toMovieMetas(data.results);
+      },
+    },
+    {
+      type: "movie",
+      id: "vn-disney-plus-top",
+      fetchPage: async (page) => {
+        let data = await tmdbFetch("/discover/movie", {
+          language: "vi-VN",
+          with_watch_providers: 337, // Disney+
+          watch_region: "VN",
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        if (!data.results || data.results.length === 0) {
+          data = await tmdbFetch("/discover/movie", {
+            language: "vi-VN",
+            with_watch_providers: 337,
+            watch_region: "SG",
+            sort_by: "popularity.desc",
+            include_adult: false,
+            page,
+          });
+        }
+        return toMovieMetas(data.results);
+      },
+    },
+    {
+      type: "series",
+      id: "vn-anime",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/tv", {
+          language: "vi-VN",
+          with_genres: 16, // Hoạt hình
+          with_original_language: "ja", // Nhật Bản
+          sort_by: "popularity.desc",
+          include_adult: false,
+          page,
+        });
+        return toUpdatedSeriesMetas(data.results);
+      },
+    },
+    {
+      type: "movie",
+      id: "vn-anime-movies",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/movie", {
+          language: "vi-VN",
+          with_genres: 16, // Hoạt hình
+          with_original_language: "ja", // Nhật Bản
+          sort_by: "popularity.desc",
           include_adult: false,
           page,
         });
