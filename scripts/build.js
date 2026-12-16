@@ -51,13 +51,19 @@ const TV_GENRES_VI = {
   37: "Miền Tây",
 };
 
+function getRecentDateIso(monthsAgo) {
+  const d = new Date();
+  d.setMonth(d.getMonth() - monthsAgo);
+  return d.toISOString().slice(0, 10);
+}
+
 function buildManifest() {
   return {
     id: "community.nuvio.vn.catalog.github",
-    version: "1.2.0",
+    version: "1.3.0",
     name: "Phim Việt Catalog (Nuvio)",
     description:
-      "Danh mục phim hiển thị tiếng Việt cho Nuvio & Stremio (host trên GitHub Pages): Phim đề xuất, Phim mới cập nhật, Chiếu rạp, Châu Âu, Ghibli Studio, Netflix VN, HBO, Disney+ và Anime.",
+      "Danh mục phim hiển thị tiếng Việt cho Nuvio & Stremio (host trên GitHub Pages): Phim đề xuất, Mới cập nhật, Chiếu rạp, Châu Âu, Ghibli, Netflix VN, HBO, Disney+, Anime và Phim Hàn/Trung/Nhật.",
     logo: "https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg",
     resources: [
       "catalog",
@@ -140,6 +146,24 @@ function buildManifest() {
         type: "movie",
         id: "vn-anime-movies",
         name: "Anime Movie",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "series",
+        id: "vn-phim-han",
+        name: "Phim Hàn mới nổi",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "series",
+        id: "vn-phim-trung",
+        name: "Phim Trung mới nổi",
+        extra: [{ name: "skip" }],
+      },
+      {
+        type: "series",
+        id: "vn-phim-nhat",
+        name: "Phim Nhật mới nổi",
         extra: [{ name: "skip" }],
       },
     ],
@@ -303,6 +327,9 @@ function renderIndexHtml(updatedAtIso, counts) {
       <li><strong>Disney+ Top</strong> (${counts["vn-disney-plus-top"] || 0} phim)</li>
       <li><strong>Anime</strong> (${counts["vn-anime"] || 0} phim bộ)</li>
       <li><strong>Anime Movie</strong> (${counts["vn-anime-movies"] || 0} phim lẻ)</li>
+      <li><strong>Phim Hàn mới nổi</strong> (${counts["vn-phim-han"] || 0} phim bộ)</li>
+      <li><strong>Phim Trung mới nổi</strong> (${counts["vn-phim-trung"] || 0} phim bộ)</li>
+      <li><strong>Phim Nhật mới nổi</strong> (${counts["vn-phim-nhat"] || 0} phim bộ)</li>
     </ul>
     <div class="box">
       <strong>Manifest URL để dán vào Nuvio:</strong>
@@ -471,6 +498,9 @@ async function buildStaticAddon({
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
 
+  const recent18Months = getRecentDateIso(18);
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   const catalogJobs = [
     {
       type: "movie",
@@ -545,7 +575,6 @@ async function buildStaticAddon({
           include_adult: false,
           page,
         });
-        // Fallback sang đài Netflix (ID: 213) nếu dữ liệu VN trống
         if (!data.results || data.results.length === 0) {
           data = await tmdbFetch("/discover/tv", {
             language: "vi-VN",
@@ -571,7 +600,6 @@ async function buildStaticAddon({
           include_adult: false,
           page,
         });
-        // Fallback sang khu vực SG nếu dữ liệu VN trống
         if (!data.results || data.results.length === 0) {
           data = await tmdbFetch("/discover/movie", {
             language: "vi-VN",
@@ -592,7 +620,7 @@ async function buildStaticAddon({
       fetchPage: async (page) => {
         let data = await tmdbFetch("/discover/tv", {
           language: "vi-VN",
-          with_watch_providers: "1899|425|384", // Max / HBO Go / HBO Max
+          with_watch_providers: "1899|425|384",
           watch_region: "VN",
           sort_by: "popularity.desc",
           include_adult: false,
@@ -616,7 +644,7 @@ async function buildStaticAddon({
       fetchPage: async (page) => {
         let data = await tmdbFetch("/discover/movie", {
           language: "vi-VN",
-          with_watch_providers: "1899|425|384", // Max / HBO Go / HBO Max
+          with_watch_providers: "1899|425|384",
           watch_region: "VN",
           sort_by: "popularity.desc",
           include_adult: false,
@@ -641,7 +669,7 @@ async function buildStaticAddon({
       fetchPage: async (page) => {
         let data = await tmdbFetch("/discover/movie", {
           language: "vi-VN",
-          with_watch_providers: 337, // Disney+
+          with_watch_providers: 337,
           watch_region: "VN",
           sort_by: "popularity.desc",
           include_adult: false,
@@ -666,8 +694,8 @@ async function buildStaticAddon({
       fetchPage: async (page) => {
         const data = await tmdbFetch("/discover/tv", {
           language: "vi-VN",
-          with_genres: 16, // Hoạt hình
-          with_original_language: "ja", // Nhật Bản
+          with_genres: 16,
+          with_original_language: "ja",
           sort_by: "popularity.desc",
           include_adult: false,
           page,
@@ -681,13 +709,66 @@ async function buildStaticAddon({
       fetchPage: async (page) => {
         const data = await tmdbFetch("/discover/movie", {
           language: "vi-VN",
-          with_genres: 16, // Hoạt hình
-          with_original_language: "ja", // Nhật Bản
+          with_genres: 16,
+          with_original_language: "ja",
           sort_by: "popularity.desc",
           include_adult: false,
           page,
         });
         return toMovieMetas(data.results);
+      },
+    },
+    // --- 3 CATALOG MỚI: HÀN, TRUNG, NHẬT (PHỔ BIẾN + ƯU TIÊN PHIM MỚI) ---
+    {
+      type: "series",
+      id: "vn-phim-han",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/tv", {
+          language: "vi-VN",
+          with_origin_country: "KR",
+          "first_air_date.gte": recent18Months,
+          "first_air_date.lte": todayIso,
+          sort_by: "popularity.desc",
+          "vote_count.gte": 5,
+          include_adult: false,
+          page,
+        });
+        return toUpdatedSeriesMetas(data.results);
+      },
+    },
+    {
+      type: "series",
+      id: "vn-phim-trung",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/tv", {
+          language: "vi-VN",
+          with_origin_country: "CN",
+          "first_air_date.gte": recent18Months,
+          "first_air_date.lte": todayIso,
+          sort_by: "popularity.desc",
+          "vote_count.gte": 5,
+          include_adult: false,
+          page,
+        });
+        return toUpdatedSeriesMetas(data.results);
+      },
+    },
+    {
+      type: "series",
+      id: "vn-phim-nhat",
+      fetchPage: async (page) => {
+        const data = await tmdbFetch("/discover/tv", {
+          language: "vi-VN",
+          with_origin_country: "JP",
+          without_genres: 16, // Loại trừ Anime để hiển thị phim người đóng (J-Drama)
+          "first_air_date.gte": recent18Months,
+          "first_air_date.lte": todayIso,
+          sort_by: "popularity.desc",
+          "vote_count.gte": 5,
+          include_adult: false,
+          page,
+        });
+        return toUpdatedSeriesMetas(data.results);
       },
     },
   ];
